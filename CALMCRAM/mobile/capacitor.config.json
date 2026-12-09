@@ -1,0 +1,13 @@
+{
+  "appId": "com.cramcalm.capacitor",
+  "appName": "CramCalm Test",
+  "webDir": "www",
+  "server": {
+    "url": "https://cramcalm-web-production.up.railway.app/?page=dashboard&source=capacitor",
+    "cleartext": false,
+    "errorPath": "offline.html"
+  },
+  "android": {
+    "backgroundColor": "#F0F7F4"
+  }
+}

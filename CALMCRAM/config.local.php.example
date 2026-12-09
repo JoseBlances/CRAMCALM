@@ -3,7 +3,16 @@
  * Local secrets — copy to config.local.php and fill in your key.
  * config.local.php should NOT be committed.
  *
- * Free Google AI Studio key: https://aistudio.google.com/apikey
+ * On Railway/Docker, set the same names as environment variables instead.
  */
-define('GEMINI_API_KEY', 'your-gemini-api-key-here');
-define('GEMINI_MODEL', 'gemini-2.0-flash');
+
+// Which AI to use: 'auto' (Groq if its key is set, otherwise Claude), 'groq' or 'anthropic'
+define('AI_PROVIDER', 'auto');
+
+// Groq — free tier: https://console.groq.com/keys
+define('GROQ_API_KEY', 'your-groq-api-key-here');
+define('GROQ_MODEL', 'openai/gpt-oss-120b');
+
+// Claude — paid, optional: https://platform.claude.com/settings/keys
+define('ANTHROPIC_API_KEY', 'your-anthropic-api-key-here');
+define('ANTHROPIC_MODEL', 'claude-sonnet-5-5');

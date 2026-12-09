@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">CramCalm Test</string>
+    <string name="title_activity_main">CramCalm Test</string>
+    <string name="package_name">com.cramcalm.capacitor</string>
+    <string name="custom_url_scheme">com.cramcalm.capacitor</string>
+</resources>

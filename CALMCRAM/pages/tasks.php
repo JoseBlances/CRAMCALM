@@ -148,6 +148,9 @@
                 
                 <!-- Quick Date Chips -->
                 <div class="flex gap-2 mb-3 overflow-x-auto flex-nowrap pb-1" style="-webkit-overflow-scrolling: touch;" id="quick-date-chips">
+                    <button type="button" class="chip cc-text-xs flex-shrink-0 whitespace-nowrap active" id="no-deadline-chip" onclick="CramTasks.setQuickDeadline('none', this)" title="No due date: the task stays on your list until you finish it">
+                        🌿 No deadline
+                    </button>
                     <button type="button" class="chip cc-text-xs flex-shrink-0 whitespace-nowrap" onclick="CramTasks.setQuickDeadline('today', this)">
                         🔆 Today
                     </button>
@@ -224,6 +227,20 @@
                     <button type="button" class="chip cc-text-xs" data-cat="History" onclick="CramTasks.selectCategory(this)">🏛️ History</button>
                     <button type="button" class="chip cc-text-xs" data-cat="Art" onclick="CramTasks.selectCategory(this)">🎨 Art</button>
                     <button type="button" class="chip cc-text-xs" data-cat="Other" onclick="CramTasks.selectCategory(this)">📌 Other</button>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <div class="flex items-center justify-between mb-1.5">
+                    <label class="cc-text-xs cc-text-muted font-heading font-bold uppercase tracking-wide" for="quest-step-input">⚔️ Quest steps (optional)</label>
+                    <span class="cc-text-xs cc-text-muted" id="quest-steps-count"></span>
+                </div>
+                <p class="cc-text-xs cc-text-muted mb-2">Big task? Split it into smaller steps that build up to it. Tip: ask Study Buddy to plan them for you.</p>
+                <ul class="quest-editor" id="quest-steps-editor"></ul>
+                <div class="flex gap-2">
+                    <input type="text" class="cc-input flex-1" id="quest-step-input" placeholder="Add a step, e.g. Write the outline" maxlength="120"
+                        onkeydown="if(event.key==='Enter'){event.preventDefault();CramTasks.addStepFromInput();}">
+                    <button type="button" class="cc-btn cc-btn-secondary flex-shrink-0" onclick="CramTasks.addStepFromInput()">+ Add</button>
                 </div>
             </div>
 

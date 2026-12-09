@@ -1,0 +1,9 @@
+# Build output and machine-specific paths
+.gradle/
+build/
+app/build/
+local.properties
+# The signing key and its passwords: back these up privately, never commit or upload them
+keystore/
+keystore.properties
+dist/

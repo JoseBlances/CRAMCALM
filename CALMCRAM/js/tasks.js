@@ -6,9 +6,19 @@
 const CramTasks = (() => {
     let currentFilter = 'all';
     let selectedPriority = 'chill';
+    // Once the student picks a priority (or is editing a saved task), the deadline
+    // only suggests a priority instead of overwriting their choice.
+    let priorityLocked = false;
+    let suggestedPriority = null;
     let selectedCategory = '';
     let currentSort = 'priority'; // priority | deadline | created
     let showCompleted = true;
+    const expandedQuests = new Set(); // quest cards showing their full step list
+    let editingSteps = [];            // steps being edited in the task modal
+    const renderedTaskIds = new Set();  // cards already on screen (skip their entrance animation)
+    const renderedGhostIds = new Set();
+    let lastRenderedFilter = null;
+    const leavingIds = new Set();       // cards playing their complete/delete exit animation
 
     const sortModes = ['priority', 'deadline', 'created'];
     const priorityOrder = { panic: 0, serious: 1, chill: 2 };
@@ -56,7 +66,39 @@ const CramTasks = (() => {
             selector.querySelectorAll('[data-priority]').forEach(c => c.classList.remove('active', 'ring-2', 'ring-[var(--cc-primary)]'));
             card.classList.add('active', 'ring-2', 'ring-[var(--cc-primary)]');
             selectedPriority = card.dataset.priority;
+            priorityLocked = true;
+            refreshSuggestionHint();
         });
+    }
+
+    function suggestPriority(priority) {
+        suggestedPriority = priority;
+        if (!priorityLocked) autoPriority(priority);
+    }
+
+    // When the deadline's suggestion differs from the chosen priority, offer it as a tap
+    function refreshSuggestionHint() {
+        const suggestion = document.getElementById('priority-suggestion');
+        if (!suggestion) return;
+        const differs = !!suggestedPriority && priorityLocked && suggestedPriority !== selectedPriority;
+        const labels = { panic: '💀 Panic', serious: '😬 Serious', chill: '😌 Chill' };
+        let hint = suggestion.querySelector('.priority-suggestion-apply');
+        if (!differs) {
+            hint?.remove();
+            return;
+        }
+        if (!hint) {
+            hint = document.createElement('button');
+            hint.type = 'button';
+            hint.className = 'priority-suggestion-apply';
+            hint.addEventListener('click', () => {
+                if (!suggestedPriority) return;
+                autoPriority(suggestedPriority);
+                refreshSuggestionHint();
+            });
+            suggestion.appendChild(hint);
+        }
+        hint.textContent = `Use ${labels[suggestedPriority]}`;
     }
 
     function setupDeadlineSuggestion() {
@@ -79,9 +121,13 @@ const CramTasks = (() => {
         const suggestion = document.getElementById('priority-suggestion');
         const hiddenInput = document.getElementById('task-deadline-input');
 
+        // Typing/picking a date (or emptying the date box) keeps the "No deadline" chip in sync
+        document.getElementById('no-deadline-chip')?.classList.toggle('active', !dateInput?.value);
+
         if (!dateInput?.value) {
             if (preview) preview.classList.add('hidden');
             if (hiddenInput) hiddenInput.value = '';
+            suggestedPriority = null;
             return;
         }
 
@@ -124,38 +170,38 @@ const CramTasks = (() => {
             icon = '🔥'; borderColor = 'var(--cc-danger)';
             suggestionText = '💀 Panic Mode — due very soon!';
             suggestionColor = 'var(--cc-danger)';
-            autoPriority('panic');
+            suggestPriority('panic');
         } else if (diffHours < 24) {
             countdownText = `⏰ Due in ${Math.floor(diffHours)} hours`;
             icon = '⏰'; borderColor = 'var(--cc-danger)';
             suggestionText = '💀 Suggested: Panic Mode (due today)';
             suggestionColor = 'var(--cc-danger)';
-            autoPriority('panic');
+            suggestPriority('panic');
         } else if (diffDays < 2) {
             countdownText = `⚡ Due tomorrow`;
             icon = '⚡'; borderColor = 'var(--cc-warning)';
             suggestionText = '💀 Suggested: Panic Mode (< 2 days)';
             suggestionColor = 'var(--cc-danger)';
-            autoPriority('panic');
+            suggestPriority('panic');
         } else if (diffDays < 5) {
             countdownText = `📅 ${Math.ceil(diffDays)} days from now`;
             icon = '📅'; borderColor = 'var(--cc-warning)';
             suggestionText = '😬 Suggested: Getting Serious (< 5 days)';
             suggestionColor = 'var(--cc-warning)';
-            autoPriority('serious');
+            suggestPriority('serious');
         } else if (diffDays < 14) {
             countdownText = `📆 ${Math.ceil(diffDays)} days from now — plenty of time`;
             icon = '📆'; borderColor = 'var(--cc-success)';
             suggestionText = '😌 Plenty of time — Chill mode';
             suggestionColor = 'var(--cc-success)';
-            autoPriority('chill');
+            suggestPriority('chill');
         } else {
             const weeks = Math.floor(diffDays / 7);
             countdownText = `🗓️ ${weeks} week${weeks > 1 ? 's' : ''} from now — no rush`;
             icon = '🗓️'; borderColor = 'var(--cc-success)';
             suggestionText = '😌 Way ahead of schedule — Chill mode';
             suggestionColor = 'var(--cc-success)';
-            autoPriority('chill');
+            suggestPriority('chill');
         }
 
         if (previewCountdown) previewCountdown.textContent = countdownText;
@@ -165,6 +211,7 @@ const CramTasks = (() => {
             suggestion.textContent = suggestionText;
             suggestion.style.color = suggestionColor;
         }
+        refreshSuggestionHint();
     }
 
     function setupCharCount() {
@@ -225,6 +272,11 @@ const CramTasks = (() => {
         const dateInput = document.getElementById('task-deadline-date');
         const timeInput = document.getElementById('task-deadline-time');
         if (!dateInput) return;
+
+        if (preset === 'none') {
+            clearDeadline(); // also highlights the "No deadline" chip
+            return;
+        }
 
         // Highlight active chip
         const container = document.getElementById('quick-date-chips');
@@ -292,9 +344,11 @@ const CramTasks = (() => {
         if (hiddenInput) hiddenInput.value = '';
         if (preview) preview.classList.add('hidden');
         if (suggestion) suggestion.textContent = '';
+        suggestedPriority = null;
 
-        // Reset quick date chips
+        // Reset quick date chips: no date means "No deadline" is the selected option
         document.getElementById('quick-date-chips')?.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+        document.getElementById('no-deadline-chip')?.classList.add('active');
         // Reset time chips to End of Day
         const timeChips = document.getElementById('time-preset-chips');
         timeChips?.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
@@ -436,10 +490,18 @@ const CramTasks = (() => {
             return;
         }
 
-        // Render tasks
+        // Render tasks. Only animate cards that are new to this view, so ticking a
+        // step or editing one task doesn't replay the whole list's entrance.
+        const freshView = filter !== lastRenderedFilter;
+        lastRenderedFilter = filter;
+        let newCount = 0;
         tasks.forEach((task, i) => {
-            container.appendChild(createTaskCard(task, i, now));
+            const isNew = freshView || !renderedTaskIds.has(task.id);
+            container.appendChild(createTaskCard(task, freshView ? i : newCount, now, { animate: isNew }));
+            if (isNew) newCount++;
         });
+        renderedTaskIds.clear();
+        tasks.forEach(t => renderedTaskIds.add(t.id));
 
         // Animate entry
         requestAnimationFrame(() => {
@@ -450,21 +512,27 @@ const CramTasks = (() => {
         });
     }
 
-    function renderCompletedList(completedTasks) {
+    function renderCompletedList(completedTasks, animateAll = false) {
         const container = document.getElementById('completed-task-list');
         if (!container) return;
         container.innerHTML = '';
 
         if (!showCompleted) {
             container.classList.add('hidden');
+            renderedGhostIds.clear();
             return;
         }
 
         container.classList.remove('hidden');
         const sorted = [...completedTasks].sort((a, b) => new Date(b.completedAt || 0) - new Date(a.completedAt || 0));
+        let newCount = 0;
         sorted.slice(0, 20).forEach((task, i) => {
-            container.appendChild(createTaskCard(task, i, new Date(), { ghost: true }));
+            const isNew = animateAll || !renderedGhostIds.has(task.id);
+            container.appendChild(createTaskCard(task, animateAll ? i : newCount, new Date(), { ghost: true, animate: isNew }));
+            if (isNew) newCount++;
         });
+        renderedGhostIds.clear();
+        sorted.slice(0, 20).forEach(t => renderedGhostIds.add(t.id));
 
         requestAnimationFrame(() => {
             container.querySelectorAll('.stagger-item').forEach(el => {
@@ -477,10 +545,11 @@ const CramTasks = (() => {
     function createTaskCard(task, index, now, options = {}) {
         const isGhost = !!options.ghost || !!task.completed;
         const div = document.createElement('div');
-        div.className = `task-card ${isGhost ? 'completed task-ghost' : ''} stagger-item`;
+        const animateIn = options.animate !== false;
+        div.className = `task-card ${isGhost ? 'completed task-ghost' : ''} ${animateIn ? 'stagger-item' : ''}`;
         div.dataset.taskId = task.id;
         if (isGhost) div.dataset.ghost = '1';
-        div.style.animationDelay = Math.min(index * 0.04, 0.4) + 's';
+        if (animateIn) div.style.animationDelay = Math.min(index * 0.04, 0.4) + 's';
 
         const priorityConfig = {
             panic: { label: '💀 Panic', cls: 'panic' },
@@ -504,10 +573,11 @@ const CramTasks = (() => {
                 ${task.description && !isGhost ? `<p class="cc-text-xs cc-text-muted mt-0.5 truncate">${escapeHtml(task.description)}</p>` : ''}
                 <div class="task-meta mt-1">
                     <span class="task-priority ${p.cls}">${p.label}</span>
-                    ${dl && !isGhost ? `<span class="task-deadline ${isOverdue ? 'text-red-500 font-bold animate-pulse' : ''}">${dl.icon} ${dl.text}</span>` : ''}
+                    ${dl && !isGhost ? `<span class="task-deadline ${isOverdue ? 'text-red-500 font-bold' : ''}">${dl.icon} ${dl.text}</span>` : ''}
                     ${isGhost ? '<span class="task-deadline">✓ Done</span>' : ''}
                     ${!isGhost ? catBadge : ''}
                 </div>
+                ${buildQuestSection(task, now, isGhost)}
             </div>
             ${!isGhost ? `<div class="task-card-actions">
                 <button type="button" class="task-delete-wrap" onclick="event.stopPropagation(); CramTasks.confirmDelete('${task.id}')" title="Delete" aria-label="Delete task">
@@ -517,6 +587,163 @@ const CramTasks = (() => {
         `;
 
         return div;
+    }
+
+    // ═══════════════════════════════════════════════════
+    // QUESTS (tasks with steps)
+    // ═══════════════════════════════════════════════════
+    function shortDate(iso) {
+        if (!iso) return '';
+        const d = new Date(iso);
+        return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en', { month: 'short', day: 'numeric' });
+    }
+
+    function buildQuestSection(task, now, isGhost) {
+        const steps = Array.isArray(task.subtasks) ? task.subtasks : [];
+        if (!steps.length) return '';
+
+        const done = steps.filter(s => s.done).length;
+        const pct = Math.round((done / steps.length) * 100);
+        const progress = `
+            <div class="quest-progress">
+                <div class="quest-bar"><span style="width:${pct}%"></span></div>
+                <span class="quest-count">⚔️ ${done}/${steps.length}</span>
+            </div>`;
+        if (isGhost) return progress;
+
+        const expanded = expandedQuests.has(task.id);
+        const next = steps.find(s => !s.done);
+        const rows = steps.map(s => {
+            const overdue = !s.done && s.deadline && new Date(s.deadline) < now;
+            const date = s.deadline ? `<span class="quest-step-date ${overdue ? 'overdue' : ''}">${shortDate(s.deadline)}</span>` : '';
+            return `
+                <li class="quest-step ${s.done ? 'done' : ''} ${s === next ? 'next' : ''}" data-step-id="${s.id}">
+                    <button type="button" class="quest-step-check" onclick="event.stopPropagation(); CramTasks.toggleStep('${task.id}', '${s.id}')" aria-label="${s.done ? 'Mark step not done' : 'Mark step done'}: ${escapeHtml(s.title)}">
+                        <span class="task-checkbox ${s.done ? 'checked' : ''}" aria-hidden="true"></span>
+                    </button>
+                    <span class="quest-step-title">${escapeHtml(s.title)}</span>
+                    ${date}
+                </li>`;
+        }).join('');
+
+        const nextLine = next
+            ? `<span class="quest-next-label">Next:</span> <span class="truncate">${escapeHtml(next.title)}</span>${next.deadline ? ` <span class="quest-step-date">· ${shortDate(next.deadline)}</span>` : ''}`
+            : '<span class="quest-next-label">All steps done — check off the quest! 🎉</span>';
+
+        return `
+            ${progress}
+            <button type="button" class="quest-toggle" onclick="event.stopPropagation(); CramTasks.toggleQuestSteps('${task.id}')" aria-expanded="${expanded}">
+                <span class="quest-next">${nextLine}</span>
+                <span class="quest-chevron ${expanded ? 'open' : ''}" aria-hidden="true">▾</span>
+            </button>
+            ${expanded ? `<ul class="quest-steps" onclick="event.stopPropagation()">${rows}</ul>` : ''}`;
+    }
+
+    function toggleQuestSteps(taskId) {
+        if (expandedQuests.has(taskId)) expandedQuests.delete(taskId);
+        else expandedQuests.add(taskId);
+        renderTasks(currentFilter);
+    }
+
+    function toggleStep(taskId, stepId) {
+        const task = (CramStore.get('tasks') || []).find(t => t.id === taskId);
+        if (!task || task.completed) return;
+
+        let checked = false;
+        const subtasks = (task.subtasks || []).map(s => {
+            if (s.id !== stepId) return s;
+            checked = !s.done;
+            return { ...s, done: checked, doneAt: checked ? new Date().toISOString() : null };
+        });
+        CramStore.updateTask(taskId, { subtasks });
+        expandedQuests.add(taskId);
+
+        const done = subtasks.filter(s => s.done).length;
+        renderTasks(currentFilter);
+        if (checked) {
+            document.querySelector(`[data-task-id="${taskId}"] [data-step-id="${stepId}"] .task-checkbox`)
+                ?.classList.add('animate-check-pop');
+        }
+        if (checked && done === subtasks.length) {
+            // Last step finished: the whole quest is complete
+            toggleComplete(taskId);
+            CramNotify?.success(`Quest complete: ${task.title}! ⚔️🏆`);
+            return;
+        }
+        if (checked) CramNotify?.success(`Step done! ${done}/${subtasks.length} ⚔️`);
+    }
+
+    // ----- Step editor inside the task modal -----
+    function renderStepEditor() {
+        const list = document.getElementById('quest-steps-editor');
+        if (!list) return;
+        const pad = (n) => String(n).padStart(2, '0');
+        list.innerHTML = editingSteps.map((s, i) => {
+            let dateVal = '';
+            if (s.deadline) {
+                const d = new Date(s.deadline);
+                if (!Number.isNaN(d.getTime())) dateVal = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+            }
+            return `
+                <li class="quest-edit-row ${s.done ? 'done' : ''}">
+                    <div class="quest-edit-line">
+                        <button type="button" class="quest-step-check" onclick="CramTasks.editStep(${i}, 'done')" aria-label="Toggle step done">
+                            <span class="task-checkbox ${s.done ? 'checked' : ''}" aria-hidden="true"></span>
+                        </button>
+                        <input type="text" class="cc-input quest-edit-title" value="${escapeHtml(s.title)}" maxlength="120"
+                            aria-label="Step ${i + 1} title" onchange="CramTasks.editStep(${i}, 'title', this.value)">
+                        <button type="button" class="quest-edit-btn" onclick="CramTasks.editStep(${i}, 'remove')" aria-label="Remove step" title="Remove">×</button>
+                    </div>
+                    <div class="quest-edit-line quest-edit-sub">
+                        <input type="date" class="cc-input quest-edit-date" value="${dateVal}" aria-label="Step ${i + 1} date"
+                            onchange="CramTasks.editStep(${i}, 'date', this.value)">
+                        <button type="button" class="quest-edit-btn" onclick="CramTasks.editStep(${i}, 'up')" ${i === 0 ? 'disabled' : ''} aria-label="Move up" title="Move up">↑</button>
+                        <button type="button" class="quest-edit-btn" onclick="CramTasks.editStep(${i}, 'down')" ${i === editingSteps.length - 1 ? 'disabled' : ''} aria-label="Move down" title="Move down">↓</button>
+                    </div>
+                </li>`;
+        }).join('');
+        const countEl = document.getElementById('quest-steps-count');
+        if (countEl) countEl.textContent = editingSteps.length ? `${editingSteps.length} step${editingSteps.length === 1 ? '' : 's'}` : '';
+    }
+
+    function addStepFromInput() {
+        const input = document.getElementById('quest-step-input');
+        const title = input?.value?.trim();
+        if (!title) {
+            input?.focus();
+            return;
+        }
+        editingSteps.push(...CramStore.makeSubtasks([{ title }]));
+        input.value = '';
+        input.focus();
+        renderStepEditor();
+    }
+
+    function editStep(index, action, value) {
+        const step = editingSteps[index];
+        if (!step) return;
+        switch (action) {
+            case 'title':
+                if (String(value || '').trim()) step.title = String(value).trim().slice(0, 120);
+                break;
+            case 'date':
+                step.deadline = value ? new Date(`${value}T23:59`).toISOString() : null;
+                break;
+            case 'done':
+                step.done = !step.done;
+                step.doneAt = step.done ? new Date().toISOString() : null;
+                break;
+            case 'remove':
+                editingSteps.splice(index, 1);
+                break;
+            case 'up':
+                if (index > 0) [editingSteps[index - 1], editingSteps[index]] = [editingSteps[index], editingSteps[index - 1]];
+                break;
+            case 'down':
+                if (index < editingSteps.length - 1) [editingSteps[index + 1], editingSteps[index]] = [editingSteps[index], editingSteps[index + 1]];
+                break;
+        }
+        renderStepEditor();
     }
 
     function escapeHtml(str) {
@@ -562,7 +789,7 @@ const CramTasks = (() => {
         const chevron = document.getElementById('completed-chevron');
         if (chevron) chevron.style.transform = showCompleted ? 'rotate(180deg)' : '';
         const allTasks = CramStore.get('tasks') || [];
-        renderCompletedList(allTasks.filter(t => t.completed));
+        renderCompletedList(allTasks.filter(t => t.completed), true);
     }
 
     // ═══════════════════════════════════════════════════
@@ -685,6 +912,7 @@ const CramTasks = (() => {
                 descInput.value = task.description || '';
                 editId.value = task.id;
                 saveBtn.textContent = 'Update Task';
+                priorityLocked = true; // keep the saved priority; the deadline only suggests
                 autoPriority(task.priority);
                 if (charCount) charCount.textContent = `${task.title.length}/120`;
 
@@ -703,18 +931,26 @@ const CramTasks = (() => {
                     const catChip = document.querySelector(`[data-cat="${task.category}"]`);
                     catChip?.classList.add('active');
                 }
+
+                editingSteps = (task.subtasks || []).map(s => ({ ...s }));
             }
         } else {
+            editingSteps = [];
             title.textContent = 'New Task';
             subtitle.textContent = "What's on your plate?";
             titleInput.value = '';
             descInput.value = '';
             editId.value = '';
             saveBtn.textContent = 'Save Task';
+            priorityLocked = false;
             autoPriority('chill');
             if (suggestion) suggestion.textContent = '';
             if (charCount) charCount.textContent = '';
         }
+
+        const stepInput = document.getElementById('quest-step-input');
+        if (stepInput) stepInput.value = '';
+        renderStepEditor();
 
         modal.classList.add('active');
         setTimeout(() => titleInput.focus(), 300);
@@ -748,8 +984,10 @@ const CramTasks = (() => {
         if (!titleVal) {
             CramNotify.warning("Please enter a task name!");
             titleInput?.focus();
-            titleInput?.classList.add('animate-wiggle');
-            setTimeout(() => titleInput?.classList.remove('animate-wiggle'), 600);
+            titleInput?.classList.remove('animate-shake');
+            void titleInput?.offsetWidth; // restart the shake if it's still playing
+            titleInput?.classList.add('animate-shake');
+            setTimeout(() => titleInput?.classList.remove('animate-shake'), 500);
             return;
         }
 
@@ -760,6 +998,11 @@ const CramTasks = (() => {
             deadline = new Date(`${dateInput.value}T${timeVal}`).toISOString();
         }
 
+        // A step typed but not yet added with "+ Add" still counts
+        const pendingStep = document.getElementById('quest-step-input')?.value?.trim();
+        if (pendingStep) editingSteps.push(...CramStore.makeSubtasks([{ title: pendingStep }]));
+        const subtasks = CramStore.makeSubtasks(editingSteps);
+
         if (editId?.value) {
             CramStore.updateTask(editId.value, {
                 title: titleVal,
@@ -767,8 +1010,9 @@ const CramTasks = (() => {
                 priority: selectedPriority,
                 deadline: deadline,
                 category: selectedCategory,
+                subtasks,
             });
-            CramNotify.success("Task updated! ✏️");
+            CramNotify.success(subtasks.length ? "Quest updated! ⚔️" : "Task updated! ✏️");
         } else {
             CramStore.addTask({
                 title: titleVal,
@@ -776,8 +1020,9 @@ const CramTasks = (() => {
                 priority: selectedPriority,
                 deadline: deadline,
                 category: selectedCategory,
+                subtasks,
             });
-            CramNotify.success("Task added! Let's do this 💪");
+            CramNotify.success(subtasks.length ? "Quest started! ⚔️ One step at a time." : "Task added! Let's do this 💪");
         }
 
         closeModal();
@@ -789,9 +1034,59 @@ const CramTasks = (() => {
     // ═══════════════════════════════════════════════════
     // TOGGLE COMPLETE
     // ═══════════════════════════════════════════════════
+    // Exit animation for a card before it leaves the active list.
+    // complete: the checkbox pops ticked, then the card slides away and the gap closes.
+    // delete: the card shrinks and fades, then the gap closes.
+    function playCardExit(taskId, kind) {
+        const card = document.querySelector(`#task-list [data-task-id="${taskId}"]`);
+        const reduced = window.CramAnimate?.prefersReducedMotion?.();
+        if (!card || reduced || typeof card.animate !== 'function') return Promise.resolve();
+
+        const h = card.offsetHeight;
+        card.style.minHeight = '0';
+        card.style.pointerEvents = 'none';
+        let frames, duration;
+        if (kind === 'complete') {
+            const box = card.querySelector('.task-checkbox-wrap .task-checkbox');
+            box?.classList.add('checked', 'animate-check-pop');
+            card.querySelector('.task-title')?.classList.add('is-striking');
+            frames = [
+                { opacity: 1, transform: 'translateX(0)', height: `${h}px` },
+                { opacity: 1, transform: 'translateX(0)', height: `${h}px`, offset: 0.4 },
+                { opacity: 0, transform: 'translateX(40px)', height: `${h}px`, offset: 0.75 },
+                { opacity: 0, transform: 'translateX(40px)', height: '0px', borderWidth: '0px' },
+            ];
+            duration = 650;
+        } else {
+            frames = [
+                { opacity: 1, transform: 'scale(1)', height: `${h}px` },
+                { opacity: 0, transform: 'scale(0.94)', height: `${h}px`, offset: 0.55 },
+                { opacity: 0, transform: 'scale(0.94)', height: '0px', borderWidth: '0px' },
+            ];
+            duration = 380;
+        }
+        return card.animate(frames, { duration, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' })
+            .finished.catch(() => {});
+    }
+
     function toggleComplete(id) {
         const tasks = CramStore.get('tasks') || [];
         const task = tasks.find(t => t.id === id);
+        if (!task || leavingIds.has(id)) return;
+
+        if (!task.completed) {
+            leavingIds.add(id);
+            playCardExit(id, 'complete').then(() => {
+                leavingIds.delete(id);
+                applyToggleComplete(id);
+            });
+            return;
+        }
+        applyToggleComplete(id);
+    }
+
+    function applyToggleComplete(id) {
+        const task = (CramStore.get('tasks') || []).find(t => t.id === id);
         if (!task) return;
 
         if (task.completed) {
@@ -837,11 +1132,16 @@ const CramTasks = (() => {
     }
 
     function deleteTask(id) {
-        CramStore.deleteTask(id);
-        CramNotify.info("Task removed 🗑️");
-        renderTasks(currentFilter);
-        updateProgress();
-        updateBackpack();
+        if (leavingIds.has(id)) return;
+        leavingIds.add(id);
+        playCardExit(id, 'delete').then(() => {
+            leavingIds.delete(id);
+            CramStore.deleteTask(id);
+            CramNotify.info("Task removed 🗑️");
+            renderTasks(currentFilter);
+            updateProgress();
+            updateBackpack();
+        });
     }
 
     // ═══════════════════════════════════════════════════
@@ -872,5 +1172,6 @@ const CramTasks = (() => {
         quickAdd, setQuickDeadline, setTimePreset, clearDeadline,
         selectCategory, cycleSort, toggleCompleted,
         showOverdueOnly,
+        toggleStep, toggleQuestSteps, addStepFromInput, editStep,
     };
 })();

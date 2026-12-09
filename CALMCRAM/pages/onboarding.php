@@ -27,8 +27,10 @@ function startOnboarding() {
     const nickname = input?.value?.trim();
     
     if (!nickname) {
-        input?.classList.add('animate-wiggle');
-        setTimeout(() => input?.classList.remove('animate-wiggle'), 600);
+        input?.classList.remove('animate-shake');
+        void input?.offsetWidth; // restart the shake if it's still playing
+        input?.classList.add('animate-shake');
+        setTimeout(() => input?.classList.remove('animate-shake'), 500);
         input?.focus();
         return;
     }

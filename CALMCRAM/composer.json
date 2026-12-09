@@ -1,0 +1,14 @@
+{
+    "name": "cramcalm/app",
+    "description": "CramCalm — emotionally intelligent study companion",
+    "type": "project",
+    "require": {
+        "php": "^8.1",
+        "anthropic-ai/sdk": "^1.13.0",
+        "guzzlehttp/guzzle": "^7.9"
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "sort-packages": true
+    }
+}

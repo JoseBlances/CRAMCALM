@@ -8,6 +8,13 @@
     <meta name="color-scheme" content="dark light">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="CramCalm">
+    <meta name="mobile-web-app-capable" content="yes">
+
+    <!-- Installable app (PWA) -->
+    <link rel="manifest" href="<?= BASE_PATH ?>/manifest.json">
+    <link rel="icon" type="image/png" sizes="32x32" href="<?= asset_url('icons/favicon-32.png') ?>">
+    <link rel="apple-touch-icon" href="<?= asset_url('icons/apple-touch-icon.png') ?>">
 
     <!-- Apply theme before paint to prevent white flash on navigation -->
     <script>

@@ -1,2 +1,26 @@
-# Local secrets
+# Local secrets: API keys live in config.local.php (on Railway: service variables)
 config.local.php
+.env
+*.env
+
+# Installed by composer install
+vendor/
+
+# Node packages and build output
+node_modules/
+build/
+.gradle/
+*.apk
+*.aab
+
+# Android signing keys and their passwords: back these up privately, never commit them
+*.jks
+*.keystore
+keystore.properties
+local.properties
+
+# Editor / OS clutter
+.idea/
+.vscode/
+Thumbs.db
+.DS_Store

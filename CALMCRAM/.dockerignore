@@ -1,0 +1,6 @@
+# Local secrets and build output never go into the image.
+.git
+config.local.php
+android
+**/*.md
+vendor/

@@ -1,0 +1,6 @@
+# The Android apps are built on this PC and never uploaded with the site.
+android/
+mobile/
+vendor/
+# Local secrets (API keys). On Railway, set them as service variables instead.
+config.local.php

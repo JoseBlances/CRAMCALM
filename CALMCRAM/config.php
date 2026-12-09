@@ -9,15 +9,23 @@ define('APP_NAME', 'CramCalm');
 define('APP_VERSION', '1.0.0');
 define('APP_TAGLINE', 'Your emotionally intelligent study companion');
 
-// Base path for URL generation
-define('BASE_PATH', '/CALMCRAM');
+// Settings come from environment variables when hosted (Dockerfile / Railway),
+// and fall back to the XAMPP defaults below on a local machine.
+function cram_env($name, $default) {
+    $value = getenv($name);
+    return ($value === false || $value === '') ? $default : $value;
+}
+
+// Base path for URL generation ('' when the app is served from the site root)
+define('BASE_PATH', rtrim(cram_env('CRAMCALM_BASE_PATH', '/CALMCRAM'), '/'));
 define('BASE_DIR', __DIR__);
 
 // MySQL (XAMPP defaults — change if your phpMyAdmin user differs)
-define('DB_HOST', 'localhost');
-define('DB_NAME', 'cramcalm');
-define('DB_USER', 'root');
-define('DB_PASS', '');
+define('DB_HOST', cram_env('CRAMCALM_DB_HOST', 'localhost'));
+define('DB_PORT', (int) cram_env('CRAMCALM_DB_PORT', '3306'));
+define('DB_NAME', cram_env('CRAMCALM_DB_NAME', 'cramcalm'));
+define('DB_USER', cram_env('CRAMCALM_DB_USER', 'root'));
+define('DB_PASS', cram_env('CRAMCALM_DB_PASSWORD', ''));
 define('DB_CHARSET', 'utf8mb4');
 
 // API path used by the frontend sync layer
@@ -29,12 +37,21 @@ if (is_file($localConfig)) {
     require_once $localConfig;
 }
 
-// Google Gemini Study Buddy defaults (override in config.local.php)
-if (!defined('GEMINI_API_KEY')) {
-    define('GEMINI_API_KEY', '');
+// Study Buddy AI defaults (override in config.local.php or environment variables)
+if (!defined('AI_PROVIDER')) {
+    define('AI_PROVIDER', cram_env('AI_PROVIDER', 'auto'));
 }
-if (!defined('GEMINI_MODEL')) {
-    define('GEMINI_MODEL', 'gemini-2.0-flash');
+if (!defined('GROQ_API_KEY')) {
+    define('GROQ_API_KEY', cram_env('GROQ_API_KEY', ''));
+}
+if (!defined('GROQ_MODEL')) {
+    define('GROQ_MODEL', cram_env('GROQ_MODEL', 'openai/gpt-oss-120b'));
+}
+if (!defined('ANTHROPIC_API_KEY')) {
+    define('ANTHROPIC_API_KEY', cram_env('ANTHROPIC_API_KEY', ''));
+}
+if (!defined('ANTHROPIC_MODEL')) {
+    define('ANTHROPIC_MODEL', cram_env('ANTHROPIC_MODEL', 'claude-sonnet-5-5'));
 }
 
 // Available pages

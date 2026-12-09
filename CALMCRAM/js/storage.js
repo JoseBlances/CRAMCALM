@@ -210,6 +210,22 @@ const CramStore = (() => {
         }
     }
 
+    // Quest steps: a task with subtasks is a "quest"; each step is
+    // { id, title, done, deadline (ISO | null), doneAt (ISO | null) }
+    function makeSubtasks(list) {
+        if (!Array.isArray(list)) return [];
+        return list
+            .filter(s => s && typeof s.title === 'string' && s.title.trim() !== '')
+            .slice(0, 20)
+            .map(s => ({
+                id: s.id || ('step_' + Date.now().toString(36) + '_' + Math.random().toString(36).substr(2, 6)),
+                title: s.title.trim().slice(0, 120),
+                done: !!s.done,
+                deadline: s.deadline || null,
+                doneAt: s.done ? (s.doneAt || new Date().toISOString()) : null,
+            }));
+    }
+
     function addTask(task) {
         const tasks = get('tasks') || [];
         const newTask = {
@@ -222,7 +238,7 @@ const CramStore = (() => {
             completedAt: null,
             createdAt: new Date().toISOString(),
             category: task.category || 'general',
-            subtasks: task.subtasks || [],
+            subtasks: makeSubtasks(task.subtasks),
         };
         tasks.unshift(newTask);
         set('tasks', tasks);
@@ -468,7 +484,7 @@ const CramStore = (() => {
 
     return {
         get, set, update, on, emit,
-        addTask, updateTask, deleteTask, completeTask,
+        addTask, updateTask, deleteTask, completeTask, makeSubtasks,
         addFocusSession, addTreeXP, damageTree, updateStreak,
         clearAll, exportData, downloadExport, load,
         syncFromServer, pushToServer, isServerReady, getLastSyncError,

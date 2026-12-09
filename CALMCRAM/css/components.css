@@ -373,11 +373,11 @@
     height: 8px;
     background: var(--cc-muted);
     border-radius: 50%;
-    animation: bounce 1.4s infinite;
+    animation: typingDot 1.2s ease-in-out infinite;
 }
 
-.chat-typing .dot:nth-child(2) { animation-delay: 0.2s; }
-.chat-typing .dot:nth-child(3) { animation-delay: 0.4s; }
+.chat-typing .dot:nth-child(2) { animation-delay: 0.15s; }
+.chat-typing .dot:nth-child(3) { animation-delay: 0.3s; }
 
 .chat-input-bar {
     position: fixed;
@@ -400,6 +400,337 @@
     display: flex;
     gap: 0.5rem;
     align-items: center;
+}
+
+.mic-btn {
+    flex-shrink: 0;
+    transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+}
+
+.mic-btn.is-listening {
+    background: var(--cc-danger, #e55353);
+    color: #fff;
+    box-shadow: 0 0 0 4px rgba(229, 83, 83, 0.25);
+    animation: micRing 1.4s ease-out infinite;
+}
+
+.voice-status {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+    padding: 0.35rem 0.75rem;
+    border-radius: 999px;
+    background: rgba(229, 83, 83, 0.12);
+    border: 1px solid rgba(229, 83, 83, 0.35);
+    font-size: 0.78rem;
+}
+
+.voice-status.hidden {
+    display: none;
+}
+
+.voice-status.is-notice .voice-dot {
+    display: none;
+}
+
+.voice-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--cc-danger, #e55353);
+    animation: pulse 1s infinite;
+    flex-shrink: 0;
+}
+
+.voice-status-text {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.voice-cancel {
+    background: transparent;
+    border: 0;
+    color: var(--cc-muted);
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 0.1rem 0.35rem;
+}
+
+.voice-cancel:hover {
+    color: var(--cc-text);
+}
+
+.chat-task-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    margin-top: 0.65rem;
+    padding-top: 0.65rem;
+    border-top: 1px dashed var(--cc-border);
+}
+
+.chat-task-pill {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.45rem 0.65rem;
+    border-radius: 0.65rem;
+    background: var(--cc-surface);
+    font-size: 0.78rem;
+    text-decoration: none;
+    color: inherit;
+}
+
+.chat-task-pill:hover {
+    opacity: 0.9;
+}
+
+.chat-task-meta {
+    color: var(--cc-muted);
+    font-size: 0.72rem;
+    white-space: nowrap;
+}
+
+/* --- Quests (tasks broken into steps) --- */
+.quest-progress {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+}
+
+.quest-bar {
+    flex: 1;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--cc-border);
+    overflow: hidden;
+}
+
+.quest-bar span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--cc-primary), var(--cc-success));
+    transition: width 0.4s ease;
+}
+
+.quest-count {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--cc-muted);
+    white-space: nowrap;
+}
+
+.quest-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    width: 100%;
+    margin-top: 0.35rem;
+    padding: 0.3rem 0;
+    background: transparent;
+    border: 0;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.quest-next {
+    display: flex;
+    align-items: baseline;
+    gap: 0.25rem;
+    min-width: 0;
+    font-size: 0.75rem;
+}
+
+.quest-next-label {
+    font-weight: 700;
+    color: var(--cc-primary);
+    flex-shrink: 0;
+}
+
+.quest-chevron {
+    color: var(--cc-muted);
+    transition: transform 0.2s ease;
+    flex-shrink: 0;
+}
+
+.quest-chevron.open {
+    transform: rotate(180deg);
+}
+
+.quest-steps {
+    list-style: none;
+    margin: 0.25rem 0 0;
+    padding: 0.35rem 0 0;
+    border-top: 1px dashed var(--cc-border);
+    cursor: default;
+}
+
+.quest-step {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.8rem;
+    padding: 0.1rem 0;
+}
+
+.quest-step-check {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+}
+
+.quest-step-check .task-checkbox {
+    width: 18px;
+    height: 18px;
+    min-width: 18px;
+}
+
+.quest-step-check .task-checkbox.checked::after {
+    font-size: 10px;
+}
+
+.quest-step-check:hover .task-checkbox,
+.quest-step-check:focus-visible .task-checkbox {
+    border-color: var(--cc-primary);
+}
+
+.quest-step-title {
+    flex: 1;
+    min-width: 0;
+}
+
+.quest-step.next .quest-step-title {
+    font-weight: 700;
+}
+
+.quest-step.done .quest-step-title {
+    text-decoration: line-through;
+    color: var(--cc-muted);
+}
+
+.quest-step-date {
+    font-size: 0.7rem;
+    color: var(--cc-muted);
+    white-space: nowrap;
+}
+
+.quest-step-date.overdue {
+    color: var(--cc-danger);
+    font-weight: 700;
+}
+
+/* Title gets struck through while a completed card slides away */
+.task-title.is-striking {
+    text-decoration: line-through;
+    color: var(--cc-muted);
+    transition: color 0.2s ease;
+}
+
+/* "Use 😬 Serious" tap-to-apply hint next to the deadline's priority suggestion */
+.priority-suggestion-apply {
+    margin-left: 0.4rem;
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+    border: 1px solid currentColor;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 0.7rem;
+    cursor: pointer;
+}
+
+.priority-suggestion-apply:hover {
+    background: var(--cc-border);
+}
+
+/* Step editor in the task modal */
+.quest-editor {
+    list-style: none;
+    margin: 0 0 0.5rem;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.quest-edit-row {
+    border: 1px solid var(--cc-border);
+    border-radius: 0.75rem;
+    padding: 0.35rem 0.4rem;
+}
+
+.quest-edit-line {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.quest-edit-sub {
+    margin-top: 0.3rem;
+    padding-left: 36px;
+}
+
+.quest-edit-title,
+.quest-edit-date {
+    padding: 0.45rem 0.6rem !important;
+    font-size: 0.85rem;
+}
+
+.quest-edit-title {
+    flex: 1;
+    min-width: 0;
+}
+
+.quest-edit-date {
+    flex: 1;
+    min-width: 0;
+    max-width: 11rem;
+}
+
+.quest-edit-row.done .quest-edit-title {
+    text-decoration: line-through;
+    color: var(--cc-muted);
+}
+
+.quest-edit-btn {
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    border-radius: 0.5rem;
+    border: 1px solid var(--cc-border);
+    background: transparent;
+    color: var(--cc-muted);
+    font-size: 1rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.quest-edit-btn:hover:not(:disabled) {
+    color: var(--cc-text);
+    border-color: var(--cc-primary);
+}
+
+.quest-edit-btn:disabled {
+    opacity: 0.35;
+    cursor: default;
 }
 
 /* --- Timer Ring --- */
@@ -698,7 +1029,7 @@
     align-items: center;
     gap: 0.75rem;
     font-size: 0.875rem;
-    animation: slideUpSpring 0.4s ease-out;
+    animation: toastIn 0.35s ease-out;
     pointer-events: all;
     max-width: 100%;
 }
@@ -728,7 +1059,7 @@
 }
 
 .toast.leaving {
-    animation: fadeOutDown 0.3s ease-in forwards;
+    animation: toastOut 0.3s ease-in forwards;
 }
 
 /* --- Personality Badge --- */
@@ -845,7 +1176,9 @@
 
 .streak-flame {
     font-size: 1.5rem;
-    animation: wiggle 1s ease-in-out infinite;
+    display: inline-block;
+    transform-origin: 50% 90%;
+    animation: flameFlicker 2.4s ease-in-out infinite;
 }
 
 .streak-count {
@@ -1073,4 +1406,91 @@ html.dark .auth-tab.active {
     background: #6B9080;
     color: #fff;
     border-color: #6B9080;
+}
+
+/* ============================================
+   Study Buddy — activity / project upload
+   ============================================ */
+.doc-drop {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 1.25rem 1rem;
+    border: 2px dashed var(--cc-accent);
+    border-radius: var(--cc-radius-lg);
+    background: var(--cc-glass);
+    color: var(--cc-text);
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s, transform 0.2s;
+}
+
+.doc-drop:hover,
+.doc-drop:focus-visible,
+.doc-drop.is-dragover {
+    border-color: var(--cc-primary);
+    background: var(--cc-surface);
+}
+
+.doc-drop.is-dragover {
+    transform: scale(1.02);
+}
+
+.doc-drop-icon { font-size: 1.75rem; line-height: 1; }
+.doc-drop-title { font-family: var(--cc-font-heading); font-weight: 700; font-size: 0.95rem; }
+.doc-drop-hint { font-size: 0.75rem; color: var(--cc-muted); }
+
+.doc-file {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.7rem 0.8rem;
+    border: 1px solid var(--cc-border);
+    border-radius: var(--cc-radius-md);
+    background: var(--cc-card-bg);
+    animation: fadeInUp 0.25s ease-out;
+}
+
+.doc-file-icon { font-size: 1.5rem; line-height: 1; flex-shrink: 0; }
+
+.doc-file-name {
+    font-weight: 700;
+    font-size: 0.9rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.doc-file-status { font-size: 0.75rem; color: var(--cc-muted); }
+.doc-file.is-ready .doc-file-status { color: var(--cc-primary); font-weight: 600; }
+.doc-file.is-error { border-color: var(--cc-danger); }
+.doc-file.is-error .doc-file-status { color: var(--cc-danger); }
+.doc-file.is-reading .doc-file-icon { animation: pulse 1.2s ease-in-out infinite; }
+
+.doc-file-remove {
+    flex-shrink: 0;
+    width: 2rem;
+    height: 2rem;
+    border: 0;
+    border-radius: var(--cc-radius-full);
+    background: transparent;
+    color: var(--cc-muted);
+    cursor: pointer;
+}
+
+.doc-file-remove:hover { background: var(--cc-surface); color: var(--cc-text); }
+
+.doc-paste summary {
+    cursor: pointer;
+    font-size: 0.8rem;
+    color: var(--cc-muted);
+    font-weight: 600;
+}
+
+.doc-paste summary:hover { color: var(--cc-text); }
+
+#upload-submit:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
 }

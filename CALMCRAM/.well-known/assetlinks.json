@@ -1,0 +1,8 @@
+[{
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+        "namespace": "android_app",
+        "package_name": "com.cramcalm.app",
+        "sha256_cert_fingerprints": ["AA:85:87:D2:92:4B:95:D1:AA:26:21:D5:22:66:FB:1B:71:DF:78:DC:DB:E4:D3:00:C1:A4:C9:EA:03:96:8E:A9"]
+    }
+}]
